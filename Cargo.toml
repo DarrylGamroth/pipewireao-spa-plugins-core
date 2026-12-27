@@ -10,13 +10,14 @@ resolver = "3"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.100"
 license = "MIT"
 publish = false
 
 [workspace.dependencies]
 cc = "1.4.4"
 libc = "0.2.189"
-libspa = { package = "libspa-ao", git = "https://github.com/DarrylGamroth/PipeWireAO-rs.git", rev = "0897f4137df53cf89f19fda1d6233f434c931b5b", features = ["v1_2_0"] }
+libspa = { package = "libspa-ao", git = "https://github.com/DarrylGamroth/PipeWireAO-rs.git", rev = "fb18b50e34345c3a40fef4e90059efed6d74ce06", version = "0.12", features = ["v1_2_0"] }
 pkg-config = "0.3.34"
 
 [workspace.lints.rust]

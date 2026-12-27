@@ -6,7 +6,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/pod.c");
     let spa = pkg_config::Config::new()
         .cargo_metadata(false)
-        .probe("libspa-ao-0.2")
+        .probe("libspa-ao-5.0")
         .expect("PipeWireAO SPA headers are required");
     let mut build = cc::Build::new();
     build

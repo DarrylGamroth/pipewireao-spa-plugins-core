@@ -117,8 +117,7 @@ int pyrtc_format_from_element(enum spa_element_type element_type,
 			return -EOVERFLOW;
 		elements *= shape[i];
 	}
-	if (elements > SIZE_MAX / element_size ||
-			shape[rank - 1u] > UINT32_MAX / element_size)
+	if (elements > PTRDIFF_MAX / element_size)
 		return -EOVERFLOW;
 	memset(format, 0, sizeof(*format));
 	format->element_type = element_type;
@@ -126,9 +125,10 @@ int pyrtc_format_from_element(enum spa_element_type element_type,
 	format->rank = rank;
 	memcpy(format->shape, shape, rank * sizeof(shape[0]));
 	format->element_size = element_size;
-	format->stride = shape[rank - 1u] * element_size;
+	format->stride = (int64_t)shape[rank - 1u] * element_size;
 	format->bytes = elements * element_size;
-	return format->bytes > INT32_MAX ? -EOVERFLOW : 0;
+	/* pyRTC stores the byte count in a binary64 metadata slot. */
+	return (uint64_t)(double)format->bytes == format->bytes ? 0 : -EOVERFLOW;
 }
 
 static int make_names(const char *name, char data_name[SHM_NAME_SIZE],

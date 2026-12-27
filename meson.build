@@ -15,8 +15,8 @@ fs = import('fs')
 
 add_project_arguments('-D_GNU_SOURCE', language: 'c')
 
-spa_pkg_dep = dependency('libspa-ao-0.2', version: '>= 0.2')
-pipewire_pkg_dep = dependency('libpipewire-ao-0.3', version: ['>= 4.0.10', '< 5.0.0'])
+spa_pkg_dep = dependency('libspa-ao-5.0', version: ['>= 5.0', '< 6.0'])
+pipewire_pkg_dep = dependency('libpipewire-ao-5.0', version: ['>= 5.0', '< 6.0'])
 plugin_api_dependencies = []
 if fs.is_dir('include/pipewireao-plugins')
   plugin_include = include_directories('include')

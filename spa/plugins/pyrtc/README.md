@@ -50,6 +50,13 @@ limit reserves the zero terminator required by pyRTC's metadata reader. Only
 little-endian hosts are currently supported because multi-byte SPA element
 types have explicit little-endian storage.
 
+SDK 5 carries a 64-bit byte length and stride. Each axis must fit a positive
+SPA Int and the byte count must be exactly representable in metadata slot 2.
+The default tests check 2 GiB and 4 GiB without allocating large images.
+For full transfers at each boundary and four bytes either side, allow more
+than 8 GiB of free memory including more than 4 GiB in `/dev/shm`. Run
+`PIPEWIREAO_TEST_LARGE_BUFFERS=1 meson test -C build -t 6 spa-pyrtc-stream`.
+
 The source polls the write timestamp and publishes one initial snapshot, then
 one snapshot after each observed timestamp change. It reads the count with each
 snapshot and carries that value as Header sequence. Header PTS remains invalid

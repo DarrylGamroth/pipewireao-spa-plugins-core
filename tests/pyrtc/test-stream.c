@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -223,8 +224,60 @@ static void test_metadata_collision(void)
 	spa_assert_se(shm_unlink(metadata_name) == 0);
 }
 
+/* Opt in only with room for a full shared image and one local copy. */
+static void test_wide_roundtrip(uint32_t width)
+{
+	const uint32_t shape[PYRTC_MAX_DIMENSIONS] = { 1, width };
+	struct pyrtc_format format, opened;
+	struct pyrtc_stream *writer = NULL, *reader = NULL;
+	uint64_t sequence = 0;
+	char name[128];
+	make_name(name, sizeof(name), "wide");
+
+	spa_assert_se(pyrtc_format_from_element(SPA_ELEMENT_TYPE_U32_LE,
+			2, shape, &format) == 0);
+	uint32_t *data = malloc(format.bytes);
+	spa_assert_se(data != NULL);
+	spa_assert_se(pyrtc_stream_create(name, &format, &writer) == 0);
+	spa_assert_se(pyrtc_stream_open(name, true, &reader, &opened) == 0);
+	spa_assert_se(opened.bytes == format.bytes && opened.stride == format.stride);
+	for (uint32_t i = 0; i < shape[1]; i++)
+		data[i] = i + 1;
+	spa_assert_se(pyrtc_stream_write(writer, data, format.bytes) == 0);
+	memset(data, 0, format.bytes);
+	spa_assert_se(pyrtc_stream_read(reader, data, format.bytes, &sequence) == 0);
+	pyrtc_stream_close(reader);
+	pyrtc_stream_close(writer);
+	spa_assert_se(sequence == 1);
+	for (uint32_t i = 0; i < shape[1]; i++)
+		spa_assert_se(data[i] == i + 1);
+	free(data);
+}
+
+static void test_wide_format(void)
+{
+	const char *large = getenv("PIPEWIREAO_TEST_LARGE_BUFFERS");
+	struct pyrtc_format format;
+	const uint32_t inexact[PYRTC_MAX_DIMENSIONS] = { (1u << 27) + 1, (1u << 27) + 1 };
+	spa_assert_se(pyrtc_format_from_element(SPA_ELEMENT_TYPE_U8,
+			2, inexact, &format) == -EOVERFLOW);
+	for (unsigned bit = 31; bit <= 32; bit++) {
+		const uint32_t width = 1u << (bit - 2);
+		for (uint32_t n = width - 1; n <= width + 1; n++) {
+			const uint32_t shape[PYRTC_MAX_DIMENSIONS] = { 1, n };
+			spa_assert_se(pyrtc_format_from_element(SPA_ELEMENT_TYPE_F32_LE,
+					2, shape, &format) == 0);
+			spa_assert_se(format.stride == (int64_t)n * 4);
+			spa_assert_se(format.bytes == (size_t)n * 4);
+			if (large && strcmp(large, "1") == 0)
+				test_wide_roundtrip(n);
+		}
+	}
+}
+
 int main(void)
 {
+	test_wide_format();
 	test_dtype_mapping();
 	test_roundtrip();
 	test_raw_pyrtc_stream();

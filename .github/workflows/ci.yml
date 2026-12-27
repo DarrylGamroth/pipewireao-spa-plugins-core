@@ -36,13 +36,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install PipeWireAO 4.0.10
+      - name: Install PipeWireAO 5.0.0
         run: |
           prefix="$RUNNER_TEMP/pipewireao"
-          archive="$RUNNER_TEMP/PipeWireAO.v4.0.10.x86_64-linux-gnu.tar.gz"
+          archive="$RUNNER_TEMP/PipeWireAO.v5.0.0.x86_64-linux-gnu.tar.gz"
           curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://github.com/DarrylGamroth/PipeWireAO_jll.jl/releases/download/PipeWireAO-v4.0.10+0/PipeWireAO.v4.0.10.x86_64-linux-gnu.tar.gz"
-          printf '%s  %s\n' 7f60abac66aebb212dfb09dae58fd728ca0d80eedae1f668dabeb11a970594fa "$archive" | sha256sum --strict --check -
+            "https://github.com/DarrylGamroth/PipeWireAO_jll.jl/releases/download/PipeWireAO-v5.0.0+0/PipeWireAO.v5.0.0.x86_64-linux-gnu.tar.gz"
+          printf '%s  %s\n' a6bfd4e3fef1029a02feaecdc6abc59adf8ab33bd6182ab2464034f283971319 "$archive" | sha256sum --strict --check -
           mkdir "$prefix"
           tar -xzf "$archive" -C "$prefix"
           echo "PKG_CONFIG_PATH=$prefix/lib/pkgconfig:$prefix/share/pkgconfig" >> "$GITHUB_ENV"
@@ -77,6 +77,8 @@ jobs:
           gcovr --root . --lcov build-coverage/coverage-c.info --print-summary build-coverage
           sed -i "s|^SF:${PWD}/|SF:|" build-coverage/coverage-c.info
           grep -Eq '^LF:[1-9]' build-coverage/coverage-c.info
+          # The gate counts lines. Preserve the complete LCOV file in the test artifact.
+          sed -nE '/^(TN|SF|DA|LH|LF):|^end_of_record$/p' build-coverage/coverage-c.info > build-coverage/lines-c.info
 
       - name: Run Rust workspace tests and collect coverage
         run: |
@@ -85,6 +87,8 @@ jobs:
           export LLVM_PROFILE_FILE="$PWD/build-coverage/rust-profiles/%p-%16m.profraw"
           python3 scripts/rust-coverage.py build-coverage
           grep -Eq '^LF:[1-9]' build-coverage/coverage-rust.info
+          # The gate counts lines. Preserve the complete LCOV file in the test artifact.
+          sed -nE '/^(TN|SF|DA|LH|LF):|^end_of_record$/p' build-coverage/coverage-rust.info > build-coverage/lines-rust.info
 
       - name: Save coverage reports and test logs
         if: ${{ !cancelled() }}
@@ -101,7 +105,7 @@ jobs:
         with:
           use_oidc: true
           disable_search: true
-          files: build-coverage/coverage-c.info,build-coverage/coverage-rust.info
+          files: build-coverage/lines-c.info,build-coverage/lines-rust.info
           fail_ci_if_error: true
 
       - name: Require more than 90% line coverage

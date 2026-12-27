@@ -1,6 +1,6 @@
 //! Validated views over registered SPA memory buffers.
 
-use std::mem::{align_of, size_of};
+use std::mem::size_of;
 
 use libspa::sys;
 
@@ -79,7 +79,10 @@ impl<'a> InputFrame<'a> {
         let lines = format.line_count()?;
         let stride = read_stride(chunk.stride, line_bytes)?;
         let span = frame_span(line_bytes, stride, lines)?;
-        let offset = chunk.offset as usize % data.maxsize as usize;
+        if data.maxsize > isize::MAX as u64 || chunk.size > data.maxsize {
+            return Err(-libc::EOVERFLOW);
+        }
+        let offset = (chunk.offset % data.maxsize) as usize;
         if (chunk.size as usize) < span
             || offset
                 .checked_add(span)
@@ -150,7 +153,7 @@ impl<'a> InputFrame<'a> {
     }
 
     fn cast_with_stride<T>(&self) -> Result<(&[T], usize), i32> {
-        if !(self.bytes.as_ptr() as usize).is_multiple_of(align_of::<T>())
+        if !self.bytes.as_ptr().cast::<T>().is_aligned()
             || !self.bytes.len().is_multiple_of(size_of::<T>())
             || !self.stride.is_multiple_of(size_of::<T>())
         {
@@ -196,7 +199,7 @@ impl<'a> OutputFrame<'a> {
         let lines = format.line_count()?;
         let stride = write_stride(chunk.stride, line_bytes);
         let span = frame_span(line_bytes, stride, lines)?;
-        if span > data.maxsize as usize || span > u32::MAX as usize {
+        if span as u64 > data.maxsize || span > isize::MAX as usize {
             return Err(-libc::ENOSPC);
         }
         let bytes = unsafe { std::slice::from_raw_parts_mut(data.data.cast::<u8>(), span) };
@@ -297,13 +300,13 @@ impl<'a> OutputFrame<'a> {
     /// Marks the complete output span valid for publication.
     pub fn commit(&mut self) {
         self.chunk.offset = 0;
-        self.chunk.size = self.bytes.len() as u32;
-        self.chunk.stride = self.stride as i32;
+        self.chunk.size = self.bytes.len() as u64;
+        self.chunk.stride = self.stride as i64;
         self.chunk.flags = 0;
     }
 
     fn cast_with_stride<T>(&mut self) -> Result<(&mut [T], usize), i32> {
-        if !(self.bytes.as_ptr() as usize).is_multiple_of(align_of::<T>())
+        if !self.bytes.as_ptr().cast::<T>().is_aligned()
             || !self.bytes.len().is_multiple_of(size_of::<T>())
             || !self.stride.is_multiple_of(size_of::<T>())
         {
@@ -362,7 +365,7 @@ unsafe fn header_mut<'a>(buffer: *mut sys::spa_buffer) -> Option<&'a mut sys::sp
     }
 }
 
-fn read_stride(stride: i32, packed: usize) -> Result<usize, i32> {
+fn read_stride(stride: i64, packed: usize) -> Result<usize, i32> {
     if stride == 0 {
         Ok(packed)
     } else {
@@ -371,12 +374,8 @@ fn read_stride(stride: i32, packed: usize) -> Result<usize, i32> {
     }
 }
 
-fn write_stride(stride: i32, packed: usize) -> usize {
-    if stride > 0 && stride as usize >= packed {
-        stride as usize
-    } else {
-        packed
-    }
+fn write_stride(stride: i64, packed: usize) -> usize {
+    usize::try_from(stride).unwrap_or(0).max(packed)
 }
 
 fn frame_span(line_bytes: usize, stride: usize, lines: usize) -> Result<usize, i32> {

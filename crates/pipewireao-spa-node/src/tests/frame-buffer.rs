@@ -15,6 +15,7 @@ impl Storage {
         Self {
             words: [0; 8],
             chunk: sys::spa_chunk {
+                reserved: 0,
                 offset: 0,
                 size: 16,
                 stride: 8,
@@ -36,7 +37,7 @@ impl Storage {
 
     fn buffer(&mut self) -> sys::spa_buffer {
         self.data.type_ = sys::SPA_DATA_MemPtr;
-        self.data.maxsize = size_of::<[u64; 8]>() as u32;
+        self.data.maxsize = size_of::<[u64; 8]>() as u64;
         self.data.data = self.words.as_mut_ptr().cast();
         self.data.chunk = ptr::from_mut(&mut self.chunk);
         self.meta.type_ = sys::SPA_META_Header;
@@ -56,6 +57,7 @@ fn validated_frames_preserve_padded_rows_and_publication_header() {
     let format = Format::f32_image("org.pipewireao.test/1", 2, 2, None).unwrap();
     let (mut input, mut output) = (Storage::new(), Storage::new());
     input.chunk = sys::spa_chunk {
+        reserved: 0,
         offset: 72,
         size: 24,
         stride: 16,
@@ -102,6 +104,7 @@ fn frame_views_reject_invalid_spans_and_metadata_before_access() {
     let mut storage = Storage::new();
     for (offset, size, stride) in [(60, 16, 0), (0, 15, 8), (0, 16, 4), (0, 16, -8)] {
         storage.chunk = sys::spa_chunk {
+            reserved: 0,
             offset,
             size,
             stride,
@@ -113,6 +116,7 @@ fn frame_views_reject_invalid_spans_and_metadata_before_access() {
         );
     }
     storage.chunk = sys::spa_chunk {
+        reserved: 0,
         offset: 1,
         size: 16,
         stride: 0,

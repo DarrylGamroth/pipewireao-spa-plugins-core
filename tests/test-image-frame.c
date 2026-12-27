@@ -80,4 +80,36 @@ static void test_rejection_before_publication(void)
 			PWAO_IMAGE_FRAME_REQUIRE_HEADER) == -ENOTSUP);
 	spa_assert_se(output.header.seq == 91 && output.chunk.size == 0);
 }
-int main(void) { test_preserve_and_reuse(); test_rejection_before_publication(); return 0; }
+static void test_wide_chunk(void)
+{
+	struct test_buffer output;
+
+	/* Only the descriptor is published. No payload memory is accessed. */
+	init_buffer(&output);
+	for (unsigned bit = 31; bit <= 32; bit++) {
+		const uint64_t boundary = UINT64_C(1) << bit;
+		for (uint64_t n = boundary - 1; n <= boundary + 1; n++) {
+			struct pwao_image_frame frame = {
+				.offset = n, .size = n, .stride = -(int64_t)n,
+			};
+
+			output.data.maxsize = 2 * n;
+			spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == 0);
+			spa_assert_se(output.chunk.offset == n && output.chunk.size == n);
+			spa_assert_se(output.chunk.stride == -(int64_t)n);
+			frame.size++;
+			spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == -ENOSPC);
+			frame.size = UINT64_MAX;
+			spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == -ENOSPC);
+			spa_assert_se(output.chunk.size == n);
+		}
+	}
+}
+
+int main(void)
+{
+	test_preserve_and_reuse();
+	test_rejection_before_publication();
+	test_wide_chunk();
+	return 0;
+}

@@ -947,7 +947,7 @@ unsafe extern "C" fn node_port_use_buffers<N: Node>(
                 if !crate::buffer::is_cpu_mapped(data.type_)
                     || data.data.is_null()
                     || data.chunk.is_null()
-                    || (data.maxsize as usize) < minimum_size
+                    || data.maxsize < minimum_size as u64
                 {
                     return Err(-libc::EINVAL);
                 }
@@ -971,7 +971,7 @@ unsafe extern "C" fn node_port_use_buffers<N: Node>(
             if !crate::buffer::is_cpu_mapped(data.type_)
                 || data.data.is_null()
                 || data.chunk.is_null()
-                || (data.maxsize as usize) < minimum_size
+                || data.maxsize < minimum_size as u64
             {
                 return Err(-libc::EINVAL);
             }
