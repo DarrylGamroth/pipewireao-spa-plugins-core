@@ -271,7 +271,7 @@ impl Format {
                 }
             }
         }
-        if self.packed_bytes()? > i32::MAX as usize {
+        if self.packed_bytes()? > isize::MAX as usize {
             return Err(-libc::EOVERFLOW);
         }
         Ok(())

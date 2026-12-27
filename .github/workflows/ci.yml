@@ -36,13 +36,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install PipeWireAO 4.0.10
+      - name: Install PipeWireAO 5.0.0
         run: |
           prefix="$RUNNER_TEMP/pipewireao"
-          archive="$RUNNER_TEMP/PipeWireAO.v4.0.10.x86_64-linux-gnu.tar.gz"
+          archive="$RUNNER_TEMP/PipeWireAO.v5.0.0.x86_64-linux-gnu.tar.gz"
           curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://github.com/DarrylGamroth/PipeWireAO_jll.jl/releases/download/PipeWireAO-v4.0.10+0/PipeWireAO.v4.0.10.x86_64-linux-gnu.tar.gz"
-          printf '%s  %s\n' 7f60abac66aebb212dfb09dae58fd728ca0d80eedae1f668dabeb11a970594fa "$archive" | sha256sum --strict --check -
+            "https://github.com/DarrylGamroth/PipeWireAO_jll.jl/releases/download/PipeWireAO-v5.0.0+0/PipeWireAO.v5.0.0.x86_64-linux-gnu.tar.gz"
+          printf '%s  %s\n' a6b87827d66c22b8f9f34d0ae84a38a6afd7f9b2358383b6abbc49676bf5676e "$archive" | sha256sum --strict --check -
           mkdir "$prefix"
           tar -xzf "$archive" -C "$prefix"
           echo "PKG_CONFIG_PATH=$prefix/lib/pkgconfig:$prefix/share/pkgconfig" >> "$GITHUB_ENV"

@@ -185,8 +185,8 @@ fn rate_fraction(rate: Rate) -> Fraction {
 }
 
 fn buffer_param(format: &Format) -> Result<Value, i32> {
-    let stride = i32::try_from(format.packed_stride()?).map_err(|_| -libc::EOVERFLOW)?;
-    let size = i32::try_from(format.packed_bytes()?).map_err(|_| -libc::EOVERFLOW)?;
+    let stride = i64::try_from(format.packed_stride()?).map_err(|_| -libc::EOVERFLOW)?;
+    let size = i64::try_from(format.packed_bytes()?).map_err(|_| -libc::EOVERFLOW)?;
     let mem_ptr = 1_i32
         .checked_shl(sys::SPA_DATA_MemPtr)
         .ok_or(-libc::EOVERFLOW)?;
@@ -200,8 +200,8 @@ fn buffer_param(format: &Format) -> Result<Value, i32> {
         vec![
             property(sys::SPA_PARAM_BUFFERS_buffers, int_range(3, 2, 16)),
             property(sys::SPA_PARAM_BUFFERS_blocks, Value::Int(1)),
-            property(sys::SPA_PARAM_BUFFERS_size, Value::Int(size)),
-            property(sys::SPA_PARAM_BUFFERS_stride, Value::Int(stride)),
+            property(sys::SPA_PARAM_BUFFERS_size, Value::Long(size)),
+            property(sys::SPA_PARAM_BUFFERS_stride, Value::Long(stride)),
             property(
                 sys::SPA_PARAM_BUFFERS_dataType,
                 Value::Choice(ChoiceValue::Int(Choice(

@@ -41,11 +41,11 @@ fn advertises_the_registered_format_buffer_geometry_and_metadata() {
     let buffers = selected(sys::SPA_PARAM_Buffers, 0).unwrap().unwrap();
     assert_eq!(
         property_value(&buffers, sys::SPA_PARAM_BUFFERS_size),
-        &Value::Int(42)
+        &Value::Long(42)
     );
     assert_eq!(
         property_value(&buffers, sys::SPA_PARAM_BUFFERS_stride),
-        &Value::Int(6)
+        &Value::Long(6)
     );
     assert_eq!(
         property_value(&buffers, sys::SPA_PARAM_BUFFERS_blocks),

@@ -20,9 +20,9 @@ struct pwao_image_frame {
 	uint32_t data_index;
 	uint32_t header_flags;
 	uint32_t chunk_flags;
-	uint32_t offset;
-	uint32_t size;
-	int32_t stride;
+	uint64_t offset;
+	uint64_t size;
+	int64_t stride;
 	uint32_t header_offset;
 	uint64_t sequence;
 	int64_t pts;
@@ -37,7 +37,6 @@ static inline int pwao_image_frame_write(struct spa_buffer *buffer,
 {
 	struct spa_meta_header *header;
 	struct spa_data *data;
-	uint64_t end;
 	const uint32_t valid_header_flags = SPA_META_HEADER_FLAG_DISCONT |
 		SPA_META_HEADER_FLAG_CORRUPTED | SPA_META_HEADER_FLAG_MARKER |
 		SPA_META_HEADER_FLAG_HEADER | SPA_META_HEADER_FLAG_GAP |
@@ -55,8 +54,8 @@ static inline int pwao_image_frame_write(struct spa_buffer *buffer,
 			!spa_meta_records_layout_validate(buffer->metas, buffer->n_metas))
 		return -EINVAL;
 	data = &buffer->datas[frame->data_index];
-	end = (uint64_t) frame->offset + frame->size;
-	if (data->chunk == NULL || end > data->maxsize)
+	if (data->chunk == NULL || frame->offset > data->maxsize ||
+			frame->size > data->maxsize - frame->offset)
 		return -ENOSPC;
 	if (!spa_meta_records_validate(frame->metas, frame->n_metas,
 			frame->required_records, frame->n_required_records))
