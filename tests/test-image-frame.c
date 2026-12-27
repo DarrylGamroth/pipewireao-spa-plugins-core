@@ -80,4 +80,29 @@ static void test_rejection_before_publication(void)
 			PWAO_IMAGE_FRAME_REQUIRE_HEADER) == -ENOTSUP);
 	spa_assert_se(output.header.seq == 91 && output.chunk.size == 0);
 }
-int main(void) { test_preserve_and_reuse(); test_rejection_before_publication(); return 0; }
+static void test_wide_chunk(void)
+{
+	struct test_buffer output;
+	const uint64_t wide = UINT64_C(1) << 32;
+	struct pwao_image_frame frame = {
+		.offset = wide + 8, .size = wide + 32, .stride = -(int64_t)wide,
+	};
+
+	/* Publishing this descriptor only updates the chunk and metadata. */
+	init_buffer(&output);
+	output.data.maxsize = frame.offset + frame.size;
+	spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == 0);
+	spa_assert_se(output.chunk.offset == wide + 8 && output.chunk.size == wide + 32);
+	spa_assert_se(output.chunk.stride == -(int64_t)wide);
+	frame.size = UINT64_MAX;
+	spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == -ENOSPC);
+	spa_assert_se(output.chunk.size == wide + 32);
+}
+
+int main(void)
+{
+	test_preserve_and_reuse();
+	test_rejection_before_publication();
+	test_wide_chunk();
+	return 0;
+}

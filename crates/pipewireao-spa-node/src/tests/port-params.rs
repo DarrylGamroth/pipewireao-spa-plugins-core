@@ -12,6 +12,38 @@ fn property_value(value: &Value, key: u32) -> &Value {
 }
 
 #[test]
+#[cfg(target_pointer_width = "64")]
+fn negotiates_wide_byte_counts_without_allocating_the_payload() {
+    let format = Format::ndarray_with_layout(
+        sys::SPA_ELEMENT_TYPE_U16_LE,
+        "org.pipewireao.test/1",
+        [1 << 31, 2],
+        sys::SPA_NDARRAY_LAYOUT_COLUMN_MAJOR,
+        None,
+    )
+    .unwrap();
+    let constraints = [FormatConstraint::exact(format.clone())];
+    let buffers = port_param(
+        sys::SPA_PARAM_Buffers,
+        0,
+        INPUT,
+        &constraints,
+        Some(&format),
+        &[],
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        property_value(&buffers, sys::SPA_PARAM_BUFFERS_size),
+        &Value::Long(1_i64 << 33)
+    );
+    assert_eq!(
+        property_value(&buffers, sys::SPA_PARAM_BUFFERS_stride),
+        &Value::Long(1_i64 << 32)
+    );
+}
+
+#[test]
 fn advertises_the_registered_format_buffer_geometry_and_metadata() {
     let format = Format::ndarray_with_layout(
         sys::SPA_ELEMENT_TYPE_U16_LE,
