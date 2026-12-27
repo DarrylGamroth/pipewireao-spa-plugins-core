@@ -422,6 +422,8 @@ mod metadata_profile_tests {
         identity.flags = sys::SPA_META_RECORD_VALID;
         identity.domain[0] = 1;
         assert_eq!(port.publish_output(0), Ok(()));
+        assert_eq!(identity.flags, sys::SPA_META_RECORD_VALID);
+        assert_eq!(identity.domain[0], 1);
         assert_eq!(io.status, sys::SPA_STATUS_HAVE_DATA as i32);
         buffer.n_metas = 1;
         assert!(unsafe { port.validate_buffer_metadata(&buffer, false) }.is_err());

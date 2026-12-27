@@ -83,20 +83,27 @@ static void test_rejection_before_publication(void)
 static void test_wide_chunk(void)
 {
 	struct test_buffer output;
-	const uint64_t wide = UINT64_C(1) << 32;
-	struct pwao_image_frame frame = {
-		.offset = wide + 8, .size = wide + 32, .stride = -(int64_t)wide,
-	};
 
-	/* Publishing this descriptor only updates the chunk and metadata. */
+	/* Only the descriptor is published. No payload memory is accessed. */
 	init_buffer(&output);
-	output.data.maxsize = frame.offset + frame.size;
-	spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == 0);
-	spa_assert_se(output.chunk.offset == wide + 8 && output.chunk.size == wide + 32);
-	spa_assert_se(output.chunk.stride == -(int64_t)wide);
-	frame.size = UINT64_MAX;
-	spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == -ENOSPC);
-	spa_assert_se(output.chunk.size == wide + 32);
+	for (unsigned bit = 31; bit <= 32; bit++) {
+		const uint64_t boundary = UINT64_C(1) << bit;
+		for (uint64_t n = boundary - 1; n <= boundary + 1; n++) {
+			struct pwao_image_frame frame = {
+				.offset = n, .size = n, .stride = -(int64_t)n,
+			};
+
+			output.data.maxsize = 2 * n;
+			spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == 0);
+			spa_assert_se(output.chunk.offset == n && output.chunk.size == n);
+			spa_assert_se(output.chunk.stride == -(int64_t)n);
+			frame.size++;
+			spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == -ENOSPC);
+			frame.size = UINT64_MAX;
+			spa_assert_se(pwao_image_frame_write(&output.buffer, &frame, 0) == -ENOSPC);
+			spa_assert_se(output.chunk.size == n);
+		}
+	}
 }
 
 int main(void)

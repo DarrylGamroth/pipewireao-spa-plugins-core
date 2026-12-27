@@ -20,7 +20,7 @@ struct pyrtc_format {
 	uint32_t rank;
 	uint32_t shape[PYRTC_MAX_DIMENSIONS];
 	uint32_t element_size;
-	uint32_t stride;
+	int64_t stride;
 	size_t bytes;
 };
 
